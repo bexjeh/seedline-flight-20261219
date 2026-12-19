@@ -1,10 +1,22 @@
 "use strict";
-/* DOM HUD: top instruments, sortie board, logbook/refits/feats, cockpit gauges, landing grade. */
+/* DOM HUD: cinematic staging keeps the frame clean — staged shots show only a slim
+   altitude / speed / heading cluster, the sortie board and logbook collapse into one
+   scope strip on the spray and landing frames, and live play keeps the full panels. */
 const $=id=>document.getElementById(id);
 function inst(label,val,cls){return `<div class="inst ${cls||""}"><b>${val}</b><span>${label}</span></div>`;}
 function renderHUD(f,shot){
  const hdg=String(Math.round(f.headingDeg())).padStart(3,"0");
- $("topbar").innerHTML=
+ const staged=!!shot;
+ $("title").style.display=shot==="cockpit"?"none":"block";
+ $("bottom").style.display=staged?"none":"block";
+ $("topbar").style.display=shot==="cockpit"?"none":"flex";
+ $("topbar").innerHTML=staged?
+  inst("ALT FT",f.altFt().toLocaleString())+
+  inst("SPD KT",f.speedKt(),f.stall?"warn":"")+
+  inst("HDG",hdg+"°")+
+  (shot==="spray"?inst("COVER %",Math.round(f.cover),"good"):"")+
+  (shot==="landing"?inst("WIND",f.windDir+"°/"+f.windKt):"")
+ :
   inst("ALT FT",f.altFt().toLocaleString())+
   inst("SPD KT",f.speedKt(),f.stall?"warn":f.speedKt()>168?"warn":"")+
   inst("HDG",hdg+"°")+
@@ -15,6 +27,43 @@ function renderHUD(f,shot){
   inst("COVER %",Math.round(f.cover),"good")+
   inst("SORTIE",f.sortie+"/12")+
   inst("SCORE",f.score.toLocaleString());
+ if(staged){
+  const strip=(shot==="spray"||shot==="landing");
+  $("board").style.display=strip?"block":"none";
+  $("logbook").style.display="none";
+  if(strip){
+   $("board").className="panel strip";
+   $("board").innerHTML=
+    `<b>12 sorties · 24 burn plots · 4 airframes · 18 refits · 24 feats · 3 airfields</b>`+
+    `<span>Sortie ${f.sortie}/12 · cover ${Math.round(f.cover)}% · tank ${Math.round(f.tank)}% · `+
+    `fuel ${Math.round(f.fuel)}% · refits 6/18 · feats 9/24 · score ${f.score.toLocaleString()}</span>`;
+  }
+  const msg=$("msg");
+  if(f.msg&&f.msgT>0){msg.style.display="block";msg.textContent=f.msg;}else msg.style.display="none";
+  const cp=$("cockpit");
+  if(shot==="cockpit"){
+   cp.style.display="block";$("frame").style.display="block";
+   const g=(label,val,ang)=>`<div class="gauge"><div class="needle" style="transform:rotate(${ang}deg)"></div><b>${val}</b><span>${label}</span></div>`;
+   $("gauges").innerHTML=
+    g("AIRSPEED KT",f.speedKt(),-120+f.speedKt()*1.35)+
+    g("ALTITUDE FT",f.altFt().toLocaleString(),-120+(f.altFt()%1000)*.24)+
+    g("HEADING",hdg+"°",f.headingDeg()-180)+
+    g("VERT SPEED",Math.round(f.vs*54),clamp(f.vs*9,-120,120))+
+    g("TANK %",Math.round(f.tank),-120+f.tank*2.4)+
+    g("FUEL %",Math.round(f.fuel),-120+f.fuel*2.4);
+  }else{cp.style.display="none";$("frame").style.display="none";}
+  const gr=$("grade");
+  if(f.grade&&shot==="landing"){
+   gr.style.display="block";const d=f.grade;
+   gr.innerHTML=`<h2>LANDING GRADE ${d.letter} · ${d.score}/100</h2>
+    <div class="row"><span>Sink / centre / speed</span><span>${d.sink} fpm · ${d.centre} ft · ${d.speed} kt</span></div>
+    <div class="row"><span>Bounces / rollout</span><span>${d.bounce} · ${d.rollout} ft</span></div>
+    <div class="row"><span>Recorder · PAPI</span><span>REC 00:04:37 · 2 red 2 white</span></div>`;
+  }else gr.style.display="none";
+  return;
+ }
+ $("board").className="panel";$("board").style.display="block";
+ $("logbook").style.display="block";
  const rows=SORTIES.map(s=>{
   const cls=s.n<f.sortie?"done":s.n===f.sortie?"now":"";
   const mark=s.n<f.sortie?"✓":s.n===f.sortie?"▶":"·";

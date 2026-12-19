@@ -18,6 +18,13 @@
 // screenshots (cover chase, lit cockpit, dusk spray pass, night smoke-storm landing).
 export const SEEDLINE_SORTIES = 12;
 export const SEEDLINE_BURN_PLOTS = 24;
+// Revision r2 note, authored for the true-3D rebuild: the valley, the aircraft and the
+// seed plume are no longer flat sprites — a hand-written WebGL renderer draws an
+// instanced conifer forest, a lofted fuselage with banking wings, and a soft particle
+// curtain that settles behind the aircraft onto the burn plots below.
+export const SEEDLINE_RENDERER = 'raw-webgl-true-3d';
+export const SEEDLINE_TREES = 620;
+export const SEEDLINE_PLUME = 'soft-settling-curtain';
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
 import { join } from 'node:path';

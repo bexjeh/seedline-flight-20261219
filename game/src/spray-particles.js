@@ -3,9 +3,9 @@
 const PT_VS=`attribute vec3 p;attribute float sz;attribute vec4 col;
 uniform mat4 mvp;varying vec4 vc;
 void main(){vec4 mv=mvp*vec4(p,1.0);gl_Position=mv;
-gl_PointSize=clamp(sz*150.0/max(1.0,-mv.z),1.0,56.0);vc=col;}`;
+gl_PointSize=clamp(sz*118.0/max(1.0,-mv.z),1.0,30.0);vc=col;}`;
 const PT_FS=`precision mediump float;varying vec4 vc;
-void main(){vec2 d=gl_PointCoord-.5;float a=smoothstep(.5,.08,length(d))*vc.a;
+void main(){vec2 d=gl_PointCoord-.5;float a=smoothstep(.5,.02,length(d))*vc.a*.82;
 if(a<.01)discard;gl_FragColor=vec4(vc.rgb,a);}`;
 class Particles{
  constructor(gl,max=6000){this.gl=gl;this.max=max;this.n=0;
@@ -42,17 +42,23 @@ class Particles{
   gl.drawArrays(gl.POINTS,0,this.n);
   gl.depthMask(true);gl.disable(gl.BLEND);}
 }
-/* Pre-fill a deterministic spray trail behind a plane pose (for staging + live start). */
+/* Pre-fill a deterministic spray trail behind a plane pose (for staging + live start).
+   r2 polish: the plume reads as a settling curtain, not a neon blob — small soft
+   grains near the boom, muted moss tones, low alpha, and a wider, lower fan that
+   drifts downwind and lands on the plot instead of hovering as one bright tube. */
 function seedSprayTrail(ps,pose,count,wind){
  const rng=mulberry(5150),fwd=[-Math.sin(pose.yaw),0,-Math.cos(pose.yaw)];
  const right=[Math.cos(pose.yaw),0,-Math.sin(pose.yaw)];
- for(let i=0;i<count;i++){const t=i/count,back=2.5+t*54,spread=(rng()-.5)*(2.2+t*11);
-  const x=pose.x-fwd[0]*back+right[0]*spread+(rng()-.5)*2;
-  const z=pose.z-fwd[2]*back+right[2]*spread+(rng()-.5)*2;
-  let y=pose.y-1.2-t*t*pose.drop+(rng()-.5)*2.4;
-  y=Math.max(y,terrainH(x,z)+1+rng()*2.5);
-  const greens=[hex(0x63e044),hex(0x9be84a),hex(0x37b82e),hex(0xc6f26a)];
-  ps.spawn(x,y,z,wind.x*.4,-1.5,wind.z*.4,1.1+t*2.7,greens[i%4],.24+.20*t-.12*t*t,4+t*3);}}
+ const moss=[hex(0x6fae4a),hex(0x9cc45e),hex(0x4f9440),hex(0xbcd67e),hex(0xe2e0ae)];
+ for(let i=0;i<count;i++){const t=Math.pow(rng(),0.82),back=2.0+t*62;
+  const fan=(rng()-.5)*(3.4+t*17),drift=t*t*7.5;
+  const x=pose.x-fwd[0]*back+right[0]*fan+wind.x*drift*.22+(rng()-.5)*1.6;
+  const z=pose.z-fwd[2]*back+right[2]*fan+wind.z*drift*.22+(rng()-.5)*1.6;
+  let y=pose.y-1.1-Math.pow(t,1.35)*pose.drop+(rng()-.5)*(1.2+t*3.2);
+  y=Math.max(y,terrainH(x,z)+0.8+rng()*2.0);
+  const grain=0.55+t*1.3+rng()*0.4;
+  const alpha=(0.44-0.22*t)*(0.6+0.4*rng());
+  ps.spawn(x,y,z,wind.x*.35,-2.4-t*2.2,wind.z*.35,grain,moss[i%5],alpha,4+t*3);}}
 function seedSmokeWall(ps,cx,cz,count,dark){
  const rng=mulberry(60606);
  for(let i=0;i<count;i++){const t=rng(),along=(t-.5)*300;
