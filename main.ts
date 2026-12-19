@@ -12,6 +12,12 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
+// SEEDLINE entrypoint: seed-bomber reforestation over the burn scar — 12 sorties, 24 burn
+// plots, 4 airframes, 18 refits, 24 feats, scoop refills, smoke-front divert-or-push calls,
+// per-part damage, graded landings and a flight recorder, all in game/ with four staged
+// screenshots (cover chase, lit cockpit, dusk spray pass, night smoke-storm landing).
+export const SEEDLINE_SORTIES = 12;
+export const SEEDLINE_BURN_PLOTS = 24;
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
 import { join } from 'node:path';
