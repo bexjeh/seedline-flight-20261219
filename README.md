@@ -4,62 +4,75 @@
 [![rank](https://make.fun/badge/best-flight-game-20261219-1200/bexjeh/seedline-flight-20261219/rank.svg)](https://make.fun/bounty/best-flight-game-20261219-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 [![reward](https://make.fun/badge/best-flight-game-20261219-1200/bexjeh/seedline-flight-20261219/reward.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 
-# SEEDLINE — Seed-Bomber Reforestation
+# SEEDLINE — Reforestation Flight
 
-Pilot a seed-spraying aircraft restoring a wildfire burn scar in Ember Valley.
-Scoop seed from Mirror Lake, make low spray passes over brown burn plots and
-watch them turn green, and land before smoke fronts close the airfields.
-A complete flight game in one HTML file and fourteen small JavaScript modules —
-no downloads, no external assets, keyboard and mouse.
+A true-3D browser flight game built on a hand-written raw WebGL engine.
+No libraries, no CDN, no network requests, no external assets — every mesh,
+texture-free vertex colour, particle and sound is procedural code.
 
-## The season in numbers
+You fly a crop-duster over Kestrel Valley, reseeding 24 burn plots across
+12 sorties. Spray seed over ash-brown plots and watch them turn green,
+scoop refills from the lake, thread the floating target ring, decide
+whether to push through the smoke front or divert, and bring the aircraft
+home to one of 3 airfields for a graded landing.
 
-- **12 sorties** on the mission board, from First Green to Whole Valley
-- **24 burn plots**, each with its own coverage percentage and name
-- **4 airframes** — Moth, Heron, Albatross, Kestrel — with different tank,
-  power, agility and economy
-- **18 refits** in the hangar (wide boom, scoop lip, smoke filters, PAPI lens…)
-- **24 feats** in the logbook, plus a timestamped flight recorder
-- 3 airfields (Ember Field, Pine Flat, Ash Creek), 6 damageable parts
-  (engine, flap, gear, tank, wing, radio) repaired on turnaround
+## The world
 
-## How it flies
+- Heightfield 3D valley with vertex-coloured terrain: green fields, dry
+  ridges, rock, snow peaks, a reflective lake, a winding river, and
+  burn scars that green up as coverage rises.
+- 600+ 3D pine trees, a marked runway with threshold bars, centreline,
+  edge lights and PAPI, hangars, a lookout tower, windsock and fuel drums.
+- A geometry-built Seedhawk: tapered fuselage, glass canopy, dihedral
+  wings with aileron stripes, tail feathers, spinning propeller, seed
+  hopper, spray boom with 15 nozzles, struts, wheel pants and nav lights.
+- Gradient sky with sun glow, puffy cloud clusters, distance fog,
+  directional lambert shading on every mesh, soft particle spray plume,
+  smoke-front wall, night rain and stars.
 
-- **W / S** or **Shift / Ctrl** — throttle, with gradual spool-up
-- **Arrow keys / mouse** — pitch and roll; inputs are buffered so taps count
-- **SPACE** — release the seed plume (fly low; wind drifts it downwind)
-- **C** — cockpit view with seven lit gauges / chase view
-- **G** gear · **F** flaps · **P** pause · **R** restart · **M** mute · **H** help
-- **1** mission board · **2** hangar · **3** valley map · **4** logbook
+## Flying
 
-Stall below 58 kt, overspeed shake above 168 kt, a full seed tank makes the
-aircraft sluggish, fuel burn forces decisions, and crosswind pushes every
-approach sideways. Skim Mirror Lake low and fast to scoop a refill. When a
-smoke front closes a field you choose: push through and hurt the engine, or
-divert like a professional. Every landing is graded on sink rate, centreline
-and touchdown speed, with PAPI lights (two white, two red means on glide).
+| Key | Action |
+| --- | --- |
+| W / S | Throttle up / down (with spool lag) |
+| A / D or ← / → | Roll (banked turns) |
+| ↑ / ↓ or mouse | Pitch |
+| SPACE | Spray seed |
+| L | Scoop refill over the lake |
+| C | Camera: chase / cockpit / low spray cam |
+| P | Pause · R restart · M mute |
 
-Progress — credits, airframe, refits, feats, landings — persists in
-localStorage between sessions. Sound is procedural WebAudio: engine hum,
-spray, scoop splash and warning tones.
+The flight model includes smoothed/buffered inputs, low-speed stall with
+nose drop and shake, overspeed shake, fuel burn, tank weight affecting
+handling, wind drift on the spray plume, per-part damage
+(engine/flap/gear/tank/wing/radio), graded landings
+(sink rate, centreline, touchdown speed, bounces, rollout) and a crash
+report naming the failed part. Engine audio is procedural WebAudio.
+
+Campaign scope shown on the sortie board and logbook: 12 sorties,
+24 burn plots, 4 airframes, 18 refits, 24 feats, 3 airfields.
 
 ## Run it
 
-Open `game/index.html` through any static file server, for example:
+Serve the `game/` folder with any static server and open `index.html`:
 
 ```sh
 cd game && python3 -m http.server 8000
-# then visit http://localhost:8000/
+# http://localhost:8000/
 ```
 
-Screenshot staging modes render fixed deterministic scenes:
-`?shot=cover`, `?shot=cockpit`, `?shot=spray`, `?shot=landing`.
+Deterministic staging modes render fixed scenes for screenshots:
+`index.html?shot=cover|cockpit|spray|landing`
+(golden-hour chase, midday cockpit, dusk spray run, night storm landing).
 
 ## Source layout
 
-Each file in `game/src/` owns one system: `flight-model.js`,
-`terrain-valley.js`, `aircraft-render.js`, `cockpit-panel.js`,
-`hud-instruments.js`, `missions-sorties.js`, `smoke-fronts-weather.js`,
-`spray-coverage.js`, `hangar-refits.js`, `damage-repairs.js`,
-`landing-grader.js`, `flight-recorder.js`, `audio-engine.js`,
-`save-season.js`, wired together by `main.js`.
+- `game/src/gl-engine.js` — matrices, seeded RNG, geometry builder, shaders
+- `game/src/terrain-valley.js` — valley, lake, airfield, forest, ring
+- `game/src/aircraft-model.js` — Seedhawk + propeller geometry
+- `game/src/sky-weather.js` — sky dome shader, clouds, stars
+- `game/src/spray-particles.js` — spray plume, smoke front, rain
+- `game/src/flight-model.js` — flight state and handling model
+- `game/src/missions-sorties.js` — campaign data
+- `game/src/hud-instruments.js` — DOM HUD, gauges, landing grade
+- `game/src/main.js` — scene assembly, cameras, input, audio, staging

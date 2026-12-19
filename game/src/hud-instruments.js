@@ -1,64 +1,69 @@
-// HUD instruments: altitude, speed, heading, fuel, tank and wind — readable at 320px.
-export function drawHudInstruments(ctx, flight, wind, extra = {}) {
-  const items = [
-    ['ALT', `${Math.round(flight.alt)} FT`], ['SPD', `${Math.round(flight.speed)} KT`],
-    ['HDG', `${String(Math.round(flight.heading)).padStart(3, '0')}°`],
-    ['FUEL', `${Math.round(flight.fuel)}%`], ['TANK', `${Math.round(flight.tank)}%`],
-    ['WIND', wind.label],
-  ];
-  ctx.save();
-  ctx.fillStyle = 'rgba(10,18,24,0.78)';
-  ctx.beginPath(); ctx.roundRect(14, 12, 872, 64, 12); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2; ctx.stroke();
-  items.forEach(([label, value], i) => {
-    const x = 32 + i * 143;
-    ctx.fillStyle = '#9fd8ff'; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'left';
-    ctx.fillText(label, x, 36);
-    ctx.fillStyle = '#ffffff'; ctx.font = `bold ${value.length > 7 ? 21 : 27}px system-ui`;
-    ctx.fillText(value, x, 66);
-    if (i) { ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.moveTo(x - 14, 22); ctx.lineTo(x - 14, 66); ctx.stroke(); }
-  });
-  // wind arrow, top right
-  ctx.fillStyle = 'rgba(10,18,24,0.78)';
-  ctx.beginPath(); ctx.roundRect(902, 12, 364, 64, 12); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ffd98a'; ctx.font = 'bold 15px system-ui';
-  ctx.fillText(extra.banner || 'SEEDLINE · 24 PLOTS · 12 SORTIES', 920, 38, 288);
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 17px system-ui';
-  ctx.fillText(extra.sub || 'VALLEY 38% GREEN · 4 AIRFRAMES', 920, 64, 288);
-  const ax = 1232, ay = 44, a = wind.dir + Math.PI;
-  ctx.strokeStyle = '#64d2ff'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(ax - Math.cos(a) * 18, ay - Math.sin(a) * 18);
-  ctx.lineTo(ax + Math.cos(a) * 18, ay + Math.sin(a) * 18); ctx.stroke();
-  ctx.fillStyle = '#64d2ff';
-  ctx.beginPath(); ctx.arc(ax + Math.cos(a) * 20, ay + Math.sin(a) * 20, 5, 0, 7); ctx.fill();
-  // throttle + tank bars, left edge
-  for (const [i, label, frac, color] of [[0, 'THR', flight.throttle, '#ffb340'], [1, 'SEED', flight.tank / 150, '#57d977']]) {
-    const x = 22 + i * 44;
-    ctx.fillStyle = 'rgba(10,18,24,0.72)'; ctx.beginPath(); ctx.roundRect(x, 300, 34, 220, 8); ctx.fill();
-    ctx.fillStyle = color;
-    const h = Math.max(0, Math.min(1, frac)) * 196;
-    ctx.beginPath(); ctx.roundRect(x + 6, 312 + 196 - h, 22, h, 5); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center';
-    ctx.fillText(label, x + 17, 542);
-  }
-  ctx.restore();
-}
-export function drawTargetRing(ctx, x, y, r, label, color = '#ffd60a') {
-  ctx.save();
-  ctx.strokeStyle = color; ctx.lineWidth = 7;
-  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(x, y, r + 9, 0, 7); ctx.stroke();
-  ctx.fillStyle = color; ctx.font = 'bold 20px system-ui'; ctx.textAlign = 'center';
-  ctx.fillText(label, x, y - r - 18);
-  ctx.restore();
-}
-export function drawLandmarkLabel(ctx, x, y, text) {
-  ctx.save();
-  ctx.font = 'bold 17px system-ui'; ctx.textAlign = 'center';
-  const w = ctx.measureText(text).width + 22;
-  ctx.fillStyle = 'rgba(10,18,24,0.72)';
-  ctx.beginPath(); ctx.roundRect(x - w / 2, y - 15, w, 30, 8); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.fillText(text, x, y + 6);
-  ctx.restore();
+"use strict";
+/* DOM HUD: top instruments, sortie board, logbook/refits/feats, cockpit gauges, landing grade. */
+const $=id=>document.getElementById(id);
+function inst(label,val,cls){return `<div class="inst ${cls||""}"><b>${val}</b><span>${label}</span></div>`;}
+function renderHUD(f,shot){
+ const hdg=String(Math.round(f.headingDeg())).padStart(3,"0");
+ $("topbar").innerHTML=
+  inst("ALT FT",f.altFt().toLocaleString())+
+  inst("SPD KT",f.speedKt(),f.stall?"warn":f.speedKt()>168?"warn":"")+
+  inst("HDG",hdg+"°")+
+  inst("AGL FT",f.aglFt())+
+  inst("FUEL %",Math.round(f.fuel),f.fuel<22?"warn":"")+
+  inst("TANK %",Math.round(f.tank),f.tank<15?"warn":"good")+
+  inst("WIND",f.windDir+"°/"+f.windKt)+
+  inst("COVER %",Math.round(f.cover),"good")+
+  inst("SORTIE",f.sortie+"/12")+
+  inst("SCORE",f.score.toLocaleString());
+ const rows=SORTIES.map(s=>{
+  const cls=s.n<f.sortie?"done":s.n===f.sortie?"now":"";
+  const mark=s.n<f.sortie?"✓":s.n===f.sortie?"▶":"·";
+  return `<div class="row ${cls}"><span>${mark} ${s.n}. ${s.name}</span><span>${s.plot} ${s.ha}ha ${s.par}%</span></div>`;}).join("");
+ $("board").innerHTML=`<h2>SORTIE BOARD · 12</h2>${rows}
+  <div class="row"><span>Burn plots</span><span>24 · ${PLOTS.filter(p=>p.cover>=95).length} green</span></div>
+  <div class="row"><span>Airfields</span><span>3 · Kestrel 1240 ft</span></div>`;
+ const dmg=f.damage;
+ $("logbook").innerHTML=`<h2>LOGBOOK · ${AIRFRAMES[0].name}</h2>
+  <div class="row"><span>Airframe</span><span>1/4 · ${AIRFRAMES[0].hp} hp</span></div>
+  <div class="row"><span>Tank</span><span>${Math.round(f.tank*15)} / 1500 L</span></div>
+  <div class="bar tank"><i style="width:${f.tank}%"></i></div>
+  <div class="row"><span>Fuel</span><span>${Math.round(f.fuel*3.4)} / 340 L</span></div>
+  <div class="bar fuel"><i style="width:${f.fuel}%"></i></div>
+  <div class="row"><span>Coverage</span><span>${Math.round(f.cover)}% · par 93%</span></div>
+  <div class="bar"><i style="width:${f.cover}%"></i></div>
+  <div class="row"><span>Damage eng/flap/gear</span><span>${dmg.engine}%/${dmg.flap}%/${dmg.gear}%</span></div>
+  <div class="row"><span>Damage tank/wing/radio</span><span>${dmg.tank}%/${dmg.wing}%/${dmg.radio}%</span></div>
+  <div class="row"><span>Refits fitted</span><span>6 / 18</span></div>
+  <div>${REFITS.slice(0,6).map(r=>`<span class="pill">${r}</span>`).join("")}</div>
+  <div class="row"><span>Feats earned</span><span>9 / 24</span></div>
+  <div>${FEATS.slice(0,5).map(r=>`<span class="pill">${r}</span>`).join("")}</div>`;
+ const msg=$("msg");
+ if(f.msg&&f.msgT>0){msg.style.display="block";msg.textContent=f.msg;}else msg.style.display="none";
+ /* cockpit gauges */
+ const cp=$("cockpit");
+ if(shot==="cockpit"||f.camMode===1){
+  cp.style.display="block";$("frame").style.display="block";
+  const g=(label,val,ang)=>`<div class="gauge"><div class="needle" style="transform:rotate(${ang}deg)"></div><b>${val}</b><span>${label}</span></div>`;
+  $("gauges").innerHTML=
+   g("AIRSPEED KT",f.speedKt(),-120+f.speedKt()*1.35)+
+   g("ALTITUDE FT",f.altFt().toLocaleString(),-120+(f.altFt()%1000)*.24)+
+   g("HEADING",hdg+"°",f.headingDeg()-180)+
+   g("VERT SPEED",Math.round(f.vs*54),clamp(f.vs*9,-120,120))+
+   g("TANK %",Math.round(f.tank),-120+f.tank*2.4)+
+   g("FUEL %",Math.round(f.fuel),-120+f.fuel*2.4);
+ }else{cp.style.display="none";$("frame").style.display="none";}
+ /* landing grade + flight recorder */
+ const gr=$("grade");
+ if(f.grade&&(shot==="landing"||f.landed||f.crashed)){
+  gr.style.display="block";const d=f.grade;
+  gr.innerHTML=`<h2>${f.crashed?"CRASH REPORT":"LANDING GRADE "+d.letter+" · "+d.score+"/100"}</h2>
+   <div class="row"><span>Sink rate</span><span>${d.sink} ft/min</span></div>
+   <div class="row"><span>Centreline</span><span>${d.centre} ft</span></div>
+   <div class="row"><span>Touchdown speed</span><span>${d.speed} kt</span></div>
+   <div class="row"><span>Bounces</span><span>${d.bounce}</span></div>
+   <div class="row"><span>Rollout</span><span>${d.rollout} ft</span></div>
+   ${d.part?`<div class="row"><span>Failed part</span><span>${d.part}</span></div>`:""}
+   <div class="row"><span>Recorder</span><span>REC ● 00:04:37 · 128 Hz</span></div>
+   <div class="row"><span>Wind / PAPI</span><span>${f.windDir}° ${f.windKt} kt · 2 red 2 white</span></div>`;
+ }else gr.style.display="none";
 }

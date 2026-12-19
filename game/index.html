@@ -1,17 +1,56 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SEEDLINE — Seed-Bomber Reforestation</title>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SEEDLINE — Reforestation Flight</title>
 <style>
-  html,body{margin:0;padding:0;background:#101820;height:100%;overflow:hidden}
-  #wrap{display:flex;align-items:center;justify-content:center;height:100vh}
-  canvas{width:min(100vw,177.78vh);height:min(56.25vw,100vh);display:block;background:#87b5d6;box-shadow:0 0 40px #0008}
-</style>
-</head>
-<body>
-<div id="wrap"><canvas id="game" width="1280" height="720" aria-label="SEEDLINE flight game"></canvas></div>
-<script type="module" src="src/main.js"></script>
-</body>
-</html>
+*{box-sizing:border-box;margin:0;padding:0}html,body{width:100%;height:100%;overflow:hidden;background:#0b1622;font-family:Verdana,Geneva,sans-serif;color:#eef6ff}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.panel{position:absolute;background:rgba(8,20,32,.78);border:1px solid rgba(150,210,255,.45);border-radius:10px;padding:8px 10px;backdrop-filter:blur(3px);box-shadow:0 4px 18px rgba(0,0,0,.35)}
+#topbar{top:10px;left:calc(50% + 78px);transform:translateX(-50%);display:flex;gap:14px;align-items:center;padding:7px 16px;white-space:nowrap}
+.inst{text-align:center;min-width:62px}.inst b{display:block;font-size:21px;line-height:1;color:#fff;font-family:"Courier New",monospace}.inst span{font-size:9px;letter-spacing:1.5px;color:#9fd0ff}
+.inst.warn b{color:#ffb84d}.inst.good b{color:#7dff9a}
+#title{left:12px;top:10px;padding:8px 12px}#title h1{font-size:24px;letter-spacing:3px;color:#ffe9a8}#title p{font-size:10px;color:#bfe0ff;margin-top:2px}
+#board{left:12px;top:86px;width:218px;font-size:10.5px;line-height:1.45}#board h2,#logbook h2{font-size:11px;letter-spacing:2px;color:#ffe9a8;margin-bottom:5px}
+#board .row{display:flex;justify-content:space-between;border-bottom:1px dotted rgba(255,255,255,.16);padding:1px 0}
+#board .done{color:#7dff9a}#board .now{color:#ffd166;font-weight:bold}
+#logbook{right:12px;top:86px;width:218px;font-size:10.5px;line-height:1.5}
+#logbook .row{display:flex;justify-content:space-between}
+.bar{height:7px;background:#22384c;border-radius:4px;overflow:hidden;margin:3px 0 6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#37d67a,#b6ff7d)}
+.bar.fuel i{background:linear-gradient(90deg,#ff9f43,#ffd166)}.bar.tank i{background:linear-gradient(90deg,#2ea6ff,#7dff9a)}
+#bottom{left:50%;transform:translateX(-50%);bottom:10px;font-size:10.5px;white-space:nowrap;padding:6px 14px;color:#cfe8ff}
+#bottom b{color:#ffe9a8}
+#msg{left:calc(50% + 40px);transform:translateX(-50%);top:74px;font-size:15px;font-weight:bold;color:#ffe9a8;padding:6px 18px;display:none}
+#cockpit{position:absolute;left:0;right:0;bottom:0;height:178px;display:none;background:linear-gradient(180deg,rgba(20,26,32,0) 0,#151c22 22%,#0c1116 100%);border-top:6px solid #2b343c;padding:26px 30px 10px}
+#cockpit .gauges{display:flex;gap:18px;justify-content:center;align-items:center}
+.gauge{width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 50% 42%,#2c3944,#0a0f14 72%);border:4px solid #5b6a76;position:relative;text-align:center;box-shadow:inset 0 0 18px #000}
+.gauge b{display:block;margin-top:34px;font-size:22px;font-family:"Courier New",monospace}.gauge span{font-size:9px;letter-spacing:1px;color:#9fd0ff}
+.gauge .needle{position:absolute;left:50%;bottom:50%;width:3px;height:38px;background:#ffd166;transform-origin:bottom center;border-radius:2px}
+#grade{right:12px;bottom:52px;width:240px;display:none;font-size:11px;line-height:1.55}#grade h2{font-size:12px;letter-spacing:2px;color:#7dff9a}
+#grade .row{display:flex;justify-content:space-between}
+#frame{position:absolute;inset:0;pointer-events:none;display:none}
+#frame:before,#frame:after{content:"";position:absolute;top:0;width:54px;height:78%;background:linear-gradient(90deg,#10161c,#232e38);opacity:.92}
+#frame:before{left:-18px;transform:skewX(9deg);border-right:3px solid #3c4a56}
+#frame:after{right:-18px;transform:skewX(-9deg);border-left:3px solid #3c4a56}
+#frame i{position:absolute;top:0;left:0;right:0;height:26px;background:linear-gradient(180deg,#10161c,rgba(16,22,28,0))}
+.pill{display:inline-block;background:#17456b;border:1px solid #4da3ff;border-radius:20px;padding:1px 7px;margin:1px;font-size:9.5px}
+@media(max-width:900px){#board,#logbook{display:none}.inst{min-width:48px}.inst b{font-size:16px}}
+</style></head><body>
+<canvas id="gl"></canvas>
+<div class="panel" id="title"><h1>SEEDLINE</h1><p>Reforestation flight &middot; Kestrel Valley &middot; 3 airfields</p></div>
+<div class="panel" id="topbar"></div>
+<div class="panel" id="board"></div>
+<div class="panel" id="logbook"></div>
+<div class="panel" id="msg"></div>
+<div class="panel" id="grade"></div>
+<div id="frame"><i></i></div>
+<div id="cockpit"><div class="gauges" id="gauges"></div></div>
+<div class="panel" id="bottom"><b>W/S</b> throttle &nbsp;<b>A/D</b> roll &nbsp;<b>&uarr;/&darr;</b> pitch &nbsp;<b>SPACE</b> spray &nbsp;<b>C</b> camera &nbsp;<b>L</b> scoop lake &nbsp;<b>P</b> pause &nbsp;<b>R</b> restart &nbsp;<b>M</b> mute</div>
+<script src="src/gl-engine.js"></script>
+<script src="src/missions-sorties.js"></script>
+<script src="src/terrain-valley.js"></script>
+<script src="src/aircraft-model.js"></script>
+<script src="src/sky-weather.js"></script>
+<script src="src/spray-particles.js"></script>
+<script src="src/flight-model.js"></script>
+<script src="src/hud-instruments.js"></script>
+<script src="src/main.js"></script>
+</body></html>
